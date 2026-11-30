@@ -116,10 +116,13 @@ fn gif_with_a_coordinate_border() {
     // labels at the edge — the first form of the GIF drew none
     use boardimage::gif::{encode, Frame, GifParams};
     use boardimage::render::Notation;
-    let (bdef, _) = board::from_game_type(25).unwrap();          // russian, 8x8
+    let (bdef, _) = board::from_game_type(25).unwrap(); // russian, 8x8
     let frames: Vec<Frame> = ["W:W21-32:B1-12", "W:W21-31,32:B1-12"]
         .iter()
-        .map(|f| Frame { fen: f.to_string(), last_move: None })
+        .map(|f| Frame {
+            fen: f.to_string(),
+            last_move: None,
+        })
         .collect();
     let mut params = GifParams {
         board: bdef,
@@ -134,14 +137,29 @@ fn gif_with_a_coordinate_border() {
         notation: Notation::Algebraic,
         margin: 24,
     };
-    let plain = encode(&GifParams { notation: Notation::None, margin: 0, ..params.clone() }, &frames).unwrap();
+    let plain = encode(
+        &GifParams {
+            notation: Notation::None,
+            margin: 0,
+            ..params.clone()
+        },
+        &frames,
+    )
+    .unwrap();
     assert_eq!(gif_screen(&plain), (320, 320));
     let bordered = encode(&params, &frames).unwrap();
     assert_eq!(gif_screen(&bordered), (320 + 48, 320 + 48));
-    assert!(bordered.len() > plain.len(), "the labels and the band are drawn");
+    assert!(
+        bordered.len() > plain.len(),
+        "the labels and the band are drawn"
+    );
     walk_gif_blocks(&bordered);
     // with a caption the frame grows by its bar only
-    params.caption = Some(boardimage::render::Caption { white: "A".into(), black: "B".into(), comment: String::new() });
+    params.caption = Some(boardimage::render::Caption {
+        white: "A".into(),
+        black: "B".into(),
+        comment: String::new(),
+    });
     let with_caption = encode(&params, &frames).unwrap();
     assert_eq!(gif_screen(&with_caption), (320 + 48, 320 + 48 + 320 / 5));
     walk_gif_blocks(&with_caption);

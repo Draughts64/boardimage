@@ -733,15 +733,31 @@ mod tests {
     #[test]
     fn a_scrape_does_not_count_itself() {
         let srv = server();
-        for own in ["/healthz", "/metrics", "/openapi.json", "/swagger", "/redoc"] {
+        for own in [
+            "/healthz",
+            "/metrics",
+            "/openapi.json",
+            "/swagger",
+            "/redoc",
+        ] {
             let text = round_trip(&srv, &format!("GET {own} HTTP/1.1\r\nHost: x\r\n\r\n"));
-            assert!(text.starts_with("HTTP/1.1 200 OK"), "{own}: {}", text.split_once("\r\n").unwrap().0);
+            assert!(
+                text.starts_with("HTTP/1.1 200 OK"),
+                "{own}: {}",
+                text.split_once("\r\n").unwrap().0
+            );
             assert_eq!(in_flight(&srv), 0, "{own}: not in flight once answered");
         }
         // the scrape's own text: nothing is being served while it is written
         let text = round_trip(&srv, "GET /metrics HTTP/1.1\r\nHost: x\r\n\r\n");
-        let line = text.lines().find(|l| l.starts_with("boardimage_requests_in_flight ")).unwrap();
-        assert_eq!(line, "boardimage_requests_in_flight 0", "the scrape counts itself:\n{text}");
+        let line = text
+            .lines()
+            .find(|l| l.starts_with("boardimage_requests_in_flight "))
+            .unwrap();
+        assert_eq!(
+            line, "boardimage_requests_in_flight 0",
+            "the scrape counts itself:\n{text}"
+        );
         // a route nobody has is still a request
         let text = round_trip(&srv, "GET /nope HTTP/1.1\r\nHost: x\r\n\r\n");
         assert!(text.starts_with("HTTP/1.1 404"), "{text}");
