@@ -32,6 +32,8 @@ fn main() {
             }
             let m = Arc::new(Metrics::new());
             let cache = Arc::new(Cache::new(mem_mb, disk, 2048));
+            let (entries, bytes, limit) = cache.usage();     // the gauges of the cache before the first render
+            m.set_cache(entries, bytes, limit);
             eprintln!("boardimage v{VERSION}");
             if let Err(e) = server::run(&bind, m, cache) {
                 eprintln!("server error: {e}");

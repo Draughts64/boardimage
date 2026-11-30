@@ -131,6 +131,14 @@ impl Cache {
         self.mem.lock().unwrap().map.len()
     }
 
+    /// The memory cache as it stands: how many results it holds, how many
+    /// bytes they take, and the limit the bytes are kept under — for the
+    /// gauges of /metrics.
+    pub fn usage(&self) -> (usize, usize, usize) {
+        let m = self.mem.lock().unwrap();
+        (m.map.len(), m.bytes, m.max_bytes)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }

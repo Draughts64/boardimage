@@ -297,8 +297,12 @@ GIF-энкодер (кросс-кадровые оптимизации — гл�
 ## 6. Наблюдаемость
 
 - `/healthz` — 200 (stateless).
-- `/metrics`: `boardimage_requests_total{format=png|webp|svg|gif,cache=hit|miss}`,
-  `boardimage_render_seconds` (histogram), `boardimage_cache_entries` (gauge).
+- `/metrics`: `boardimage_requests_total{format=png|webp|svg|gif,cache=hit|miss}` (304 считается
+  как hit), `boardimage_bad_requests_total{kind=invalid|not_found}`,
+  `boardimage_render_seconds` (histogram, по `format`: кумулятивные бакеты, `_sum`, `_count` —
+  время рендера того, чего не было в кэше), `boardimage_requests_in_flight`,
+  `boardimage_cache_entries`, `boardimage_cache_bytes`, `boardimage_cache_limit_bytes`,
+  `boardimage_uptime_seconds`, `boardimage_build_info{version}`.
 - Логи `addr method path status duration` в stdout (Loki подхватит).
 - Rate-limit на сервисе не нужен: внутренний, потребитель — монолит
   (свой лимитер на экспорт).

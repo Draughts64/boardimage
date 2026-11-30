@@ -168,7 +168,9 @@ POST /game.gif   { "frames": [...], "notation": "algebraic", "margin": 24 }  # t
 ```
 
 `GET /openapi.json` — machine spec; `/swagger` and `/redoc` — docs;
-`/metrics` — Prometheus; `/healthz` — liveness.
+`/metrics` — Prometheus: requests by format and cache, bad requests by kind,
+render time by format (a histogram), requests in flight, the cache's entries
+and bytes, uptime, the version; `/healthz` — liveness.
 
 No rules engine inside: the client plays the game (the
 [Draughts64/draughts](https://github.com/Draughts64/draughts) monolith

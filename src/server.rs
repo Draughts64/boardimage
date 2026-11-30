@@ -5,7 +5,7 @@
 
 use crate::cache::{sha256_hex, Cache};
 use crate::gif::{Frame, GifParams};
-use crate::metrics::Metrics;
+use crate::metrics::{Metrics, Refusal};
 use crate::render::{png, svg, webp, Arrow, Caption, Notation, Params};
 use crate::{board, fen, theme};
 use serde::Deserialize;
@@ -168,6 +168,7 @@ fn urldecode(s: &str) -> String {
 
 impl Server {
     fn handle(&self, mut stream: TcpStream) -> std::io::Result<()> {
+        let _serving = self.metrics.serving();
         let mut reader = BufReader::new(stream.try_clone()?);
         let mut first = String::new();
         reader.read_line(&mut first)?;
@@ -249,8 +250,10 @@ impl Server {
                     None,
                 ),
             };
-        if !status.starts_with("200") && !status.starts_with("304") && path != "/healthz" {
-            self.metrics.bad_request();
+        if status.starts_with("400") {
+            self.metrics.bad_request(Refusal::Invalid);
+        } else if status.starts_with("404") {
+            self.metrics.bad_request(Refusal::NotFound);
         }
         let etag_hdr = etag_out
             .map(|e| format!("ETag: \"{e}\"\r\n"))
@@ -305,8 +308,9 @@ impl Server {
             Ok((ctype, body)) => {
                 self.cache.put(&key, body.clone());
                 self.metrics.request(format, false);
-                self.metrics.observe_render(started);
-                self.metrics.set_cache_entries(self.cache.len() as u64);
+                self.metrics.observe_render(format, started);
+                let (entries, bytes, limit) = self.cache.usage();
+                self.metrics.set_cache(entries, bytes, limit);
                 ("200 OK", ctype, body, Some(key))
             }
             Err(msg) => (
@@ -579,8 +583,9 @@ impl Server {
             Ok(data) => {
                 self.cache.put(&key, data.clone());
                 self.metrics.request(3, false);
-                self.metrics.observe_render(started);
-                self.metrics.set_cache_entries(self.cache.len() as u64);
+                self.metrics.observe_render(3, started);
+                let (entries, bytes, limit) = self.cache.usage();
+                self.metrics.set_cache(entries, bytes, limit);
                 ("200 OK", "image/gif", data, Some(key))
             }
             Err(e) => (

@@ -167,7 +167,9 @@ POST /game.gif   { "frames": [...], "notation": "algebraic", "margin": 24 }  # �
 ```
 
 `GET /openapi.json` — машина; `/swagger` и `/redoc` — документация;
-`/metrics` — Prometheus; `/healthz` — живость.
+`/metrics` — Prometheus: запросы по формату и кэшу, отказы по причине, время
+рендера по формату (гистограмма), запросы в работе, записи и байты кэша,
+время работы, версия; `/healthz` — живость.
 
 Движка правил в сервисе нет: партию проигрывает клиент (монолит
 [Draughts64/draughts](https://github.com/Draughts64/draughts) для шашек
