@@ -3,7 +3,7 @@
 
 use crate::board::BoardDef;
 use crate::fen;
-use crate::render::{raster, Caption, Params};
+use crate::render::{raster, Caption, Notation, Params};
 use crate::theme;
 use std::io::Write;
 use std::sync::{Arc, Mutex};
@@ -13,6 +13,7 @@ pub struct Frame {
     pub last_move: Option<(u16, u16)>,
 }
 
+#[derive(Clone)]
 pub struct GifParams {
     pub board: BoardDef,
     pub chess: bool,
@@ -23,6 +24,11 @@ pub struct GifParams {
     pub delay_ms: u32,
     pub caption: Option<Caption>,
     pub comment: String,
+    /// What is written on the squares, as for a single board image: the
+    /// coordinate border is `Algebraic` in a `margin` band (the first form of
+    /// the GIF drew every frame without either).
+    pub notation: Notation,
+    pub margin: u32,
 }
 
 struct SharedBuf(Arc<Mutex<Vec<u8>>>);
@@ -45,9 +51,13 @@ pub fn encode(params: &GifParams, frames: &[Frame]) -> Result<Vec<u8>, String> {
         Some(c) if !c.white.is_empty() || !c.black.is_empty() => params.size / 5,
         _ => 0,
     };
+    // A frame is the board in its margin band, under its caption: the size of
+    // the image `raster` makes of the same parameters (render.rs, Params).
+    let frame_w = params.size + params.margin * 2;
+    let frame_h = params.size + params.margin * 2 + caption_h;
     let settings = gifski::Settings {
-        width: Some(params.size),
-        height: Some(params.size + caption_h),
+        width: Some(frame_w),
+        height: Some(frame_h),
         fast: false,
         ..Default::default()
     };
@@ -81,9 +91,9 @@ pub fn encode(params: &GifParams, frames: &[Frame]) -> Result<Vec<u8>, String> {
             last_move: f.last_move,
             squares: vec![],
             arrows: vec![],
-            notation: crate::render::Notation::None,
+            notation: params.notation,
             border: false,
-            margin: 0,
+            margin: params.margin,
             transparent: false,
             caption: params.caption.clone(),
         };

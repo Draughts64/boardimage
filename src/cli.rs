@@ -226,6 +226,9 @@ pub fn run_render(args: &[String]) -> Result<(), String> {
                         .unwrap_or(700),
                     caption,
                     comment: get("--comment").unwrap_or_default(),
+                    // the same --notation / --margin as a single board image: a GIF can have the border
+                    notation,
+                    margin,
                 },
                 &frames,
             )?;

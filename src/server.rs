@@ -45,6 +45,12 @@ struct GifRequest {
     orientation: Option<String>,
     #[serde(default = "d_delay")]
     delay_ms: u32,
+    /// What is written on the squares, as `notation` of /board.png: with
+    /// "algebraic" every frame gets the coordinate border, in a `margin` band.
+    #[serde(default)]
+    notation: Option<String>,
+    #[serde(default)]
+    margin: Option<u32>,
     #[serde(default)]
     white: String,
     #[serde(default)]
@@ -58,6 +64,27 @@ struct GifRequest {
 struct GifFrame {
     fen: String,
     last_move: Option<String>,
+}
+
+fn gif_notation(s: Option<&str>) -> Notation {
+    match s {
+        Some("numeric") => Notation::Numeric,
+        Some("algebraic") => Notation::Algebraic,
+        Some("coords") => Notation::Coords,
+        _ => Notation::None,
+    }
+}
+
+/// The margin band of a GIF frame, with the rule /board.png follows: the
+/// border labels need a band, so "algebraic" without a margin wide enough
+/// gets 22 px; nothing else gets a margin unless it is asked for.
+fn gif_margin(notation: Notation, margin: Option<u32>) -> u32 {
+    let asked = margin.unwrap_or(0).min(64);
+    if matches!(notation, Notation::Algebraic) && asked < 22 {
+        22
+    } else {
+        asked
+    }
 }
 
 fn d_size() -> u32 {
@@ -528,6 +555,7 @@ impl Server {
                     fen: f.fen,
                 })
                 .collect();
+            let notation = gif_notation(req.notation.as_deref());
             let gparams = GifParams {
                 board: bdef,
                 chess: req.game.as_deref() == Some("chess"),
@@ -542,6 +570,8 @@ impl Server {
                     comment: String::new(),
                 }),
                 comment: req.comment,
+                notation,
+                margin: gif_margin(notation, req.margin),
             };
             crate::gif::encode(&gparams, &frames)
         };

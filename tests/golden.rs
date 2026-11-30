@@ -91,6 +91,8 @@ fn golden_gif_sizes() {
             delay_ms: 500,
             caption: None,
             comment: String::new(),
+            notation: boardimage::render::Notation::None,
+            margin: 0,
         },
         &frames,
     )
@@ -98,6 +100,51 @@ fn golden_gif_sizes() {
     assert_eq!(&data[..6], b"GIF89a");
     assert!(data.len() < 500 * 1024, "GIF too big: {}B", data.len());
     walk_gif_blocks(&data);
+}
+
+/// The logical screen of a GIF: bytes 6..10 and 10..14 of the header, little-endian.
+fn gif_screen(data: &[u8]) -> (u32, u32) {
+    (
+        u32::from(data[6]) | u32::from(data[7]) << 8,
+        u32::from(data[8]) | u32::from(data[9]) << 8,
+    )
+}
+
+#[test]
+fn gif_with_a_coordinate_border() {
+    // --notation algebraic: every frame is the board in its margin band, the
+    // labels at the edge — the first form of the GIF drew none
+    use boardimage::gif::{encode, Frame, GifParams};
+    use boardimage::render::Notation;
+    let (bdef, _) = board::from_game_type(25).unwrap();          // russian, 8x8
+    let frames: Vec<Frame> = ["W:W21-32:B1-12", "W:W21-31,32:B1-12"]
+        .iter()
+        .map(|f| Frame { fen: f.to_string(), last_move: None })
+        .collect();
+    let mut params = GifParams {
+        board: bdef,
+        chess: false,
+        size: 320,
+        theme: theme::default_theme(),
+        flat: false,
+        flipped: false,
+        delay_ms: 500,
+        caption: None,
+        comment: String::new(),
+        notation: Notation::Algebraic,
+        margin: 24,
+    };
+    let plain = encode(&GifParams { notation: Notation::None, margin: 0, ..params.clone() }, &frames).unwrap();
+    assert_eq!(gif_screen(&plain), (320, 320));
+    let bordered = encode(&params, &frames).unwrap();
+    assert_eq!(gif_screen(&bordered), (320 + 48, 320 + 48));
+    assert!(bordered.len() > plain.len(), "the labels and the band are drawn");
+    walk_gif_blocks(&bordered);
+    // with a caption the frame grows by its bar only
+    params.caption = Some(boardimage::render::Caption { white: "A".into(), black: "B".into(), comment: String::new() });
+    let with_caption = encode(&params, &frames).unwrap();
+    assert_eq!(gif_screen(&with_caption), (320 + 48, 320 + 48 + 320 / 5));
+    walk_gif_blocks(&with_caption);
 }
 
 #[test]
@@ -125,6 +172,8 @@ fn golden_gif_comment_is_structurally_valid() {
             delay_ms: 500,
             caption: None,
             comment: "Tournament 2026".into(),
+            notation: boardimage::render::Notation::None,
+            margin: 0,
         },
         &frames,
     )

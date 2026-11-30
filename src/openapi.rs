@@ -62,6 +62,8 @@ pub fn json() -> String {
         "flat": { "type": "boolean" },
         "orientation": { "type": "string", "enum": ["white", "black"] },
         "delay_ms": { "type": "integer", "default": 700, "minimum": 100, "maximum": 3000 },
+        "notation": { "type": "string", "enum": ["none", "numeric", "algebraic", "coords"], "description": "что написано на клетках; algebraic — координатная рамка каждого кадра в поле margin" },
+        "margin": { "type": "integer", "minimum": 0, "maximum": 64, "description": "поле вокруг доски, px; с notation=algebraic не меньше 22" },
         "white": { "type": "string" },
         "black": { "type": "string" },
         "frames": { "type": "array", "maxItems": 500, "items": { "type": "object", "required": ["fen"], "properties": { "fen": { "type": "string" }, "lastMove": { "type": "string", "example": "4741" } } } }
