@@ -300,7 +300,9 @@ GIF-энкодер (кросс-кадровые оптимизации — гл�
 - `/metrics`: `boardimage_requests_total{format=png|webp|svg|gif,cache=hit|miss}` (304 считается
   как hit), `boardimage_bad_requests_total{kind=invalid|not_found}`,
   `boardimage_render_seconds` (histogram, по `format`: кумулятивные бакеты, `_sum`, `_count` —
-  время рендера того, чего не было в кэше), `boardimage_requests_in_flight`,
+  время рендера того, чего не было в кэше), `boardimage_requests_in_flight` (работающие
+  запросы; собственные страницы сервиса — `/healthz`, `/metrics`, `/openapi.json` — не считаются,
+  иначе scrape всегда видел бы один запрос — себя),
   `boardimage_cache_entries`, `boardimage_cache_bytes`, `boardimage_cache_limit_bytes`,
   `boardimage_uptime_seconds`, `boardimage_build_info{version}`.
 - Логи `addr method path status duration` в stdout (Loki подхватит).

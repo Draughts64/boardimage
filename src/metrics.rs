@@ -91,6 +91,10 @@ impl Metrics {
         self.in_flight.fetch_add(1, Ordering::Relaxed);
         Serving(&self.in_flight)
     }
+    /// How many requests are being served right now.
+    pub fn in_flight(&self) -> i64 {
+        self.in_flight.load(Ordering::Relaxed)
+    }
     /// The memory cache: how many results it holds, how many bytes, and its limit.
     pub fn set_cache(&self, entries: usize, bytes: usize, limit_bytes: usize) {
         self.cache_entries.store(entries as u64, Ordering::Relaxed);
@@ -129,8 +133,8 @@ impl Metrics {
                 o.push_str(&format!("boardimage_render_seconds_count{{format=\"{f}\"}} {}\n", h.count));
             }
         }
-        family(&mut o, "boardimage_requests_in_flight", "gauge", "Requests being served right now.");
-        o.push_str(&format!("boardimage_requests_in_flight {}\n", self.in_flight.load(Ordering::Relaxed)));
+        family(&mut o, "boardimage_requests_in_flight", "gauge", "Requests being served right now (the service's own pages, /metrics among them, are not counted: a scrape would else read itself).");
+        o.push_str(&format!("boardimage_requests_in_flight {}\n", self.in_flight()));
         family(&mut o, "boardimage_cache_entries", "gauge", "Results held in the memory cache.");
         o.push_str(&format!("boardimage_cache_entries {}\n", self.cache_entries.load(Ordering::Relaxed)));
         family(&mut o, "boardimage_cache_bytes", "gauge", "Memory the results in the cache take.");

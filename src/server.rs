@@ -135,6 +135,16 @@ pub fn run(bind: &str, metrics: Arc<Metrics>, cache: Arc<Cache>) -> std::io::Res
     Ok(())
 }
 
+/// The service's own pages: its health, its metrics, the description of its
+/// API. They are not what `boardimage_requests_in_flight` is for.
+fn is_own_page(method: &str, path: &str) -> bool {
+    method == "GET"
+        && matches!(
+            path,
+            "/healthz" | "/metrics" | "/openapi.json" | "/swagger" | "/redoc"
+        )
+}
+
 fn urldecode(s: &str) -> String {
     let b = s.as_bytes();
     let mut o = Vec::with_capacity(b.len());
@@ -168,7 +178,10 @@ fn urldecode(s: &str) -> String {
 
 impl Server {
     fn handle(&self, mut stream: TcpStream) -> std::io::Result<()> {
-        let _serving = self.metrics.serving();
+        // In flight from the first byte. The service's own pages are let out
+        // as soon as they are known — /metrics among them, or a scrape would
+        // always read one request in flight: itself.
+        let serving = Some(self.metrics.serving());
         let mut reader = BufReader::new(stream.try_clone()?);
         let mut first = String::new();
         reader.read_line(&mut first)?;
@@ -198,6 +211,9 @@ impl Server {
             Some((p, q)) => (p, q),
             None => (target.as_str(), ""),
         };
+        if is_own_page(&method, path) {
+            drop(serving);
+        }
         let q: HashMap<String, String> = query
             .split('&')
             .filter_map(|kv| {
@@ -682,5 +698,81 @@ mod tests {
         let sq = parse_squares("46:0.8,12,bad", &b);
         assert_eq!(sq.len(), 2);
         assert!((sq[0].1 - 0.8).abs() < 1e-6);
+    }
+
+    /// A server with metrics and a cache of its own, as `run` makes one.
+    fn server() -> Server {
+        Server {
+            metrics: Arc::new(Metrics::new()),
+            cache: Arc::new(Cache::new(1, None, 0)),
+        }
+    }
+
+    fn in_flight(srv: &Server) -> i64 {
+        srv.metrics.in_flight()
+    }
+
+    /// One request through `handle`, on a real connection: the client writes
+    /// it and reads the answer to its end (`handle` closes the connection).
+    fn round_trip(srv: &Server, request: &str) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let request = request.to_string();
+        let writer = std::thread::spawn(move || {
+            let mut c = TcpStream::connect(addr).unwrap();
+            c.write_all(request.as_bytes()).unwrap();
+            let mut text = String::new();
+            c.read_to_string(&mut text).unwrap();
+            text
+        });
+        let (stream, _) = listener.accept().unwrap();
+        srv.handle(stream).unwrap();
+        writer.join().unwrap()
+    }
+
+    #[test]
+    fn a_scrape_does_not_count_itself() {
+        let srv = server();
+        for own in ["/healthz", "/metrics", "/openapi.json", "/swagger", "/redoc"] {
+            let text = round_trip(&srv, &format!("GET {own} HTTP/1.1\r\nHost: x\r\n\r\n"));
+            assert!(text.starts_with("HTTP/1.1 200 OK"), "{own}: {}", text.split_once("\r\n").unwrap().0);
+            assert_eq!(in_flight(&srv), 0, "{own}: not in flight once answered");
+        }
+        // the scrape's own text: nothing is being served while it is written
+        let text = round_trip(&srv, "GET /metrics HTTP/1.1\r\nHost: x\r\n\r\n");
+        let line = text.lines().find(|l| l.starts_with("boardimage_requests_in_flight ")).unwrap();
+        assert_eq!(line, "boardimage_requests_in_flight 0", "the scrape counts itself:\n{text}");
+        // a route nobody has is still a request
+        let text = round_trip(&srv, "GET /nope HTTP/1.1\r\nHost: x\r\n\r\n");
+        assert!(text.starts_with("HTTP/1.1 404"), "{text}");
+        assert_eq!(in_flight(&srv), 0);
+    }
+
+    #[test]
+    fn a_render_is_in_flight_while_it_is_served() {
+        let srv = server();
+        // a GIF whose body never comes: `handle` waits for it
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut stalled = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        stalled
+            .write_all(b"POST /game.gif HTTP/1.1\r\nHost: x\r\nContent-Length: 100\r\n\r\n")
+            .unwrap();
+        let (stream, _) = listener.accept().unwrap();
+        let worker = {
+            let srv = Server {
+                metrics: srv.metrics.clone(),
+                cache: srv.cache.clone(),
+            };
+            std::thread::spawn(move || srv.handle(stream))
+        };
+        let deadline = Instant::now() + std::time::Duration::from_secs(10);
+        while in_flight(&srv) == 0 && Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+        assert_eq!(in_flight(&srv), 1, "counted while it waits for its body");
+        // the connection ends, and the request with it
+        drop(stalled);
+        assert!(worker.join().unwrap().is_err(), "the body never came");
+        assert_eq!(in_flight(&srv), 0, "nothing left counted");
     }
 }
