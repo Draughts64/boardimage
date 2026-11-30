@@ -121,7 +121,8 @@ impl Metrics {
             for (fi, f) in FORMATS.iter().enumerate() {
                 let h = &all[fi];
                 for (i, b) in BUCKETS.iter().enumerate() {
-                    o.push_str(&format!("boardimage_render_seconds_bucket{{format=\"{f}\",le=\"{b}\"}} {}\n", h.buckets[i]));
+                    // the bounds are milliseconds in the table, and the metric is in seconds
+                    o.push_str(&format!("boardimage_render_seconds_bucket{{format=\"{f}\",le=\"{}\"}} {}\n", b / 1000.0, h.buckets[i]));
                 }
                 o.push_str(&format!("boardimage_render_seconds_bucket{{format=\"{f}\",le=\"+Inf\"}} {}\n", h.buckets[BUCKETS.len()]));
                 o.push_str(&format!("boardimage_render_seconds_sum{{format=\"{f}\"}} {}\n", h.sum_ms / 1000.0));

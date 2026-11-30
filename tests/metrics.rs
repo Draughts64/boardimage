@@ -132,6 +132,14 @@ fn the_render_histogram_is_cumulative_and_by_format() {
     let png = buckets(&p, "boardimage_render_seconds", "png");
     assert_eq!(png.len(), 11, "ten bounds and +Inf");
     assert_eq!(png, vec![1.0, 1.0, 1.0, 1.0, 2.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0]);
+    // the bounds are in seconds, as the metric's name says (the table holds milliseconds)
+    let bounds: Vec<&String> = p["boardimage_render_seconds"].keys()
+        .filter(|k| k.starts_with("{format=\"png\",le=") && *k != "{format=\"png\",le=\"+Inf\"}").collect();
+    let mut bounds = bounds;
+    bounds.sort_by(|a, b| a.rsplit("le=\"").next().unwrap().trim_end_matches(['"', '}']).parse::<f64>().unwrap()
+                         .partial_cmp(&b.rsplit("le=\"").next().unwrap().trim_end_matches(['"', '}']).parse::<f64>().unwrap()).unwrap());
+    let bounds: Vec<String> = bounds.iter().map(|k| k.rsplit("le=\"").next().unwrap().trim_end_matches(['"', '}']).to_string()).collect();
+    assert_eq!(bounds, ["0.001", "0.0025", "0.005", "0.01", "0.025", "0.05", "0.125", "0.25", "0.5", "1"]);
     let h = &p["boardimage_render_seconds"];
     assert_eq!(h["{format=\"png\"}#count"], 3.0);
     assert!((0.050..0.060).contains(&h["{format=\"png\"}#sum"]), "about 52 ms in all: {}", h["{format=\"png\"}#sum"]);
