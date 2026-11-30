@@ -73,7 +73,7 @@ docker run -p 8080:8080 ghcr.io/draughts64/boardimage   # готовый из GH
 ## Docker
 
 Готовые образы публикуются в GHCR при каждом пуше: `latest` (master) и
-версии по тегам (`v0.1.0`, …).
+версии по тегам (`v0.1.0`, `v2.0.0`, …).
 
 ```bash
 docker pull ghcr.io/draughts64/boardimage:latest

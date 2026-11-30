@@ -73,7 +73,7 @@ docker run -p 8080:8080 ghcr.io/draughts64/boardimage   # prebuilt from GHCR
 ## Docker
 
 Prebuilt images are published to GHCR on every push: `latest` (master)
-and version tags (`v0.1.0`, …).
+and version tags (`v0.1.0`, `v2.0.0`, …).
 
 ```bash
 docker pull ghcr.io/draughts64/boardimage:latest

@@ -1,6 +1,8 @@
 // OpenAPI 3 spec + Swagger UI page (in the spirit of the lichess /api
 // explorer): /openapi.json serves the machine spec, /swagger serves the
 // UI (swagger-ui-dist from CDN), /redoc serves Redoc as a lighter alt.
+// The version in it is the manifest's (Cargo.toml) — the one /metrics
+// reports and the CLI prints; a tag of the repository names the same.
 
 pub fn json() -> String {
     r##"{
@@ -8,7 +10,7 @@ pub fn json() -> String {
   "info": {
     "title": "boardimage",
     "description": "Шашечные доски: PNG/WebP/SVG картинки позиций и GIF-реплеи. 18 вариантов по PDN GameType, нумерация клеток, темы. Движка правил нет: для GIF партию проигрывает клиент и присылает кадры.",
-    "version": "0.1.0",
+    "version": "@VERSION@",
     "license": { "name": "AGPL-3.0", "url": "https://www.gnu.org/licenses/agpl-3.0.html" }
   },
   "servers": [{ "url": "/" }],
@@ -70,7 +72,7 @@ pub fn json() -> String {
       } }
     }
   }
-}"##.to_string()
+}"##.replace("@VERSION@", crate::VERSION)
 }
 
 pub fn swagger_html() -> &'static str {
@@ -121,5 +123,8 @@ mod tests {
         assert!(
             v["components"]["schemas"]["GifRequest"]["properties"]["frames"]["maxItems"] == 500
         );
+        // the version is the manifest's, not a copy that could stay behind
+        assert_eq!(v["info"]["version"], crate::VERSION);
+        assert!(!super::json().contains("@VERSION@"));
     }
 }

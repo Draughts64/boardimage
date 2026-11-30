@@ -1,6 +1,7 @@
 // boardimage — web service + CLI (SPEC.md).
 //   boardimage serve [--bind 127.0.0.1:8080]   (default)
 //   boardimage render --fen ... --out file.png [png|svg|gif]
+//   boardimage version                          (also --version, -V)
 
 use boardimage::{cache::Cache, cli, metrics::Metrics, server, VERSION};
 use std::sync::Arc;
@@ -8,6 +9,7 @@ use std::sync::Arc;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        Some("version" | "--version" | "-V") => println!("boardimage v{VERSION}"),
         Some("render") => {
             if let Err(e) = cli::run_render(&args[1..]) {
                 eprintln!("render error: {e}");
@@ -41,7 +43,7 @@ fn main() {
             }
         }
         Some(other) => {
-            eprintln!("unknown command: {other}\nusage: boardimage [serve [--bind ADDR] | render --fen FEN --out FILE]");
+            eprintln!("unknown command: {other}\nusage: boardimage [serve [--bind ADDR] | render --fen FEN --out FILE | version]");
             std::process::exit(2);
         }
     }

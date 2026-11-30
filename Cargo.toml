@@ -1,6 +1,6 @@
 [package]
 name = "boardimage"
-version = "0.1.0"
+version = "2.0.0"
 edition = "2021"
 description = "Draughts board rendering service + CLI: PNG/WebP/SVG images and GIF replays (PDN variants, per-square notation, themes)"
 license = "AGPL-3.0-or-later"
