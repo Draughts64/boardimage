@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- The white king: the man and the page's mark — a queen's crown, dark on
+       the white disc (the page draws the glyph ♛ at 42% of the square). -->
+  <defs>
+    <radialGradient id="w" cx="35%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.4" stop-color="#e8e8e8"/>
+      <stop offset="0.8" stop-color="#bbbbbb"/>
+      <stop offset="1" stop-color="#999999"/>
+    </radialGradient>
+  </defs>
+  <circle cx="50" cy="53.5" r="44" fill="#000000" opacity="0.3"/>
+  <circle cx="50" cy="50" r="44" fill="url(#w)" stroke="#aaaaaa" stroke-width="1.8"/>
+  <g fill="#333333">
+    <path d="M33 62 29 42 40 49 50 32 60 49 71 42 67 62 Z"/>
+    <rect x="31" y="62" width="38" height="5.5" rx="1.5"/>
+    <circle cx="29" cy="39" r="2.8"/>
+    <circle cx="50" cy="29" r="3"/>
+    <circle cx="71" cy="39" r="2.8"/>
+  </g>
+</svg>

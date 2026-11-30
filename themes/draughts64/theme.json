@@ -1,0 +1,7 @@
+{
+  "light": "#f0d9b5",
+  "dark": "#b58863",
+  "lastLight": "#e2cf5a",
+  "lastDark": "#b9a53e",
+  "pieces": { "wm": "wm.svg", "bm": "bm.svg", "wk": "wk.svg", "bk": "bk.svg" }
+}

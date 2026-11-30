@@ -162,7 +162,8 @@ GET /board.png?fen=...&notation=numeric            # номера 1..50 у ка�
 GET /board.png?game=chess&fen=rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR%20w%20KQkq%20-%200%201
 GET /board.webp?game=chess&fen=...&quality=85      # 100 = lossless
 GET /board.svg?fen=...&arrows=G0622,44             # стрелки как на analysis
-POST /game.gif   { "game": "chess", "frames": [ {"fen": "...", "lastMove": "e2e4"} ] }
+POST /game.gif   { "frames": [ {"fen": "...", "last_move": "c3-d4"}] }     # ключи в snake_case: last_move, delay_ms
+POST /game.gif   { "frames": [...], "notation": "algebraic", "margin": 24 }  # координатная рамка на каждом кадре, как у PNG
 ```
 
 `GET /openapi.json` — машина; `/swagger` и `/redoc` — документация;
@@ -204,6 +205,11 @@ curl "http://127.0.0.1:9091/board.png?fen=...&light=%23f0d9b5&dark=%23b58863"
 #     "pieces":{"wm":"wm.svg","bm":"bm.svg","wk":"wk.svg","bk":"bk.svg"}}
 THEMES_DIR=./themes boardimage render --theme neon --fen ... --out n.png
 ```
+
+В образе две темы: `neon` (пример выше) и `draughts64` — доска веб-страницы
+движка Draughts64, её цвета и её шашки: `--theme draughts64`,
+`?theme=draughts64`. GIF принимает `--notation` и `--margin` (в API —
+`notation`, `margin`) как PNG: у первой версии GIF не было ни того, ни другого.
 
 Спрайты: `wm`/`bm` обязательны, `wk`/`bk` опциональны (упав — простая
 шашка + векторная корона); SVG растеризуется под размер клетки и

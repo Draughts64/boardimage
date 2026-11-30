@@ -163,7 +163,8 @@ GET /board.png?fen=...&notation=numeric            # 1..50 on every square
 GET /board.png?game=chess&fen=rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR%20w%20KQkq%20-%200%201
 GET /board.webp?game=chess&fen=...&quality=85      # 100 = lossless
 GET /board.svg?fen=...&arrows=G0622,44             # analysis-style arrows
-POST /game.gif   { "game": "chess", "frames": [ {"fen": "...", "lastMove": "e2e4"} ] }
+POST /game.gif   { "frames": [ {"fen": "...", "last_move": "c3-d4"}] }     # the keys are snake_case: last_move, delay_ms
+POST /game.gif   { "frames": [...], "notation": "algebraic", "margin": 24 }  # the coordinate border on every frame, as on a PNG
 ```
 
 `GET /openapi.json` — machine spec; `/swagger` and `/redoc` — docs;
@@ -206,6 +207,12 @@ curl "http://127.0.0.1:9091/board.png?fen=...&light=%23f0d9b5&dark=%23b58863"
 #     "pieces":{"wm":"wm.svg","bm":"bm.svg","wk":"wk.svg","bk":"bk.svg"}}
 THEMES_DIR=./themes boardimage render --theme neon --fen ... --out n.png
 ```
+
+The image ships two themes: `neon` (the example above) and `draughts64` —
+the board of the Draughts64 engine's web page, its colours and its pieces:
+`--theme draughts64`, `?theme=draughts64`. A GIF takes `--notation` and
+`--margin` (the API: `notation`, `margin`) as a PNG does: the first form of
+a GIF had neither.
 
 Sprites: `wm`/`bm` required, `wk`/`bk` optional (fallback: the man
 sprite + a vector crown); SVG is rasterised to the cell size and cached;
